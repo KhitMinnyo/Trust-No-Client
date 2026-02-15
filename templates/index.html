@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vulnerable Clicker Game</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; margin-top: 50px; background-color: #f4f4f9; }
+        #clickBtn { padding: 15px 30px; font-size: 20px; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 5px; transition: background-color 0.3s; }
+        #clickBtn:hover { background-color: #0056b3; }
+        .game-box { border: 2px solid #ccc; padding: 40px; display: inline-block; background-color: white; border-radius: 10px; box-shadow: 0px 4px 12px rgba(0,0,0,0.1); }
+        .highlight { font-weight: bold; color: #d9534f; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+    <div class="game-box">
+        <h2>Click <span class="highlight">100</span> times in 10 seconds!</h2>
+        <p>Score: <span id="scoreDisplay" class="highlight">0</span></p>
+        <p>Time Left: <span id="timeDisplay" class="highlight">10</span> seconds</p>
+        <button id="clickBtn" onclick="playGame()">Click Me!</button>
+    </div>
+
+    <script>
+        // Vulnerability: Sensitive game logic and variables are exposed on the client-side.
+        let score = 0;
+        let timeLeft = 10;
+        let gameStarted = false;
+
+        function playGame() {
+            if (!gameStarted) {
+                gameStarted = true;
+                startTimer();
+            }
+            if (timeLeft > 0) {
+                score++;
+                document.getElementById('scoreDisplay').innerText = score;
+                checkWin();
+            }
+        }
+
+        function startTimer() {
+            let timer = setInterval(function() {
+                timeLeft--;
+                document.getElementById('timeDisplay').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    if (score < 100) {
+                        alert("Time's up! You failed to reach 100 clicks.");
+                    }
+                }
+            }, 1000);
+        }
+
+        function checkWin() {
+            if (score >= 100) {
+                // Vulnerability: Triggering the win state directly from the client without server verification.
+                fetch('/api/win', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    alert(data.message + "\n\nYour Flag: " + data.flag);
+                });
+                
+                // Prevent further clicks by setting a negative score
+                score = -9999; 
+            }
+        }
+    </script>
+</body>
+</html>
